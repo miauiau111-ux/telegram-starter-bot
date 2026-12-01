@@ -4,8 +4,11 @@ import { InlineKeyboard } from "grammy"
 export function registerCommands(bot) {
 
   // START
-  bot.command("start", (ctx) =>
-    ctx.reply(`Привет, ${ctx.from?.first_name ?? "друг"}! ❤️
+  bot.command("start", async (ctx) => {
+    const keyboard = new InlineKeyboard()
+      .text("❤️ Ping", "ping")
+
+    await ctx.reply(`Привет, ${ctx.from?.first_name ?? "друг"}! ❤️
 Добро пожаловать в ЗНАКОМЧИК!
 
 Я создана полькой для всех!
@@ -17,14 +20,14 @@ Tutaj możesz poznawać ludzi, rozmawiać i nawiązywać nowe znajomości.
 
 Уважение обязательно. Ненависть, расизм, ксенофобия, гомофобия, трансфобия и травля запрещены.
 
-Szacunek to podstawa. Nie tolerujemy nienawiści, rasizmu, ksenofobii, homofobii, transfobii ani nękania.`, {
-      reply_markup: new InlineKeyboard().text("❤️ Ping", "ping"),
-    }),
-  )
+Szacunek to podstawa. Nie tolerujemy nienawiści, rasizmu, ksenofobii, homofobii ani nękania.`, {
+      reply_markup: keyboard,
+    })
+  })
 
   // HELP
-  bot.command("help", (ctx) =>
-    ctx.reply(`КОМАНДЫ / KOMENDY
+  bot.command("help", async (ctx) => {
+    await ctx.reply(`КОМАНДЫ / KOMENDY
 
 /start - Начать / Rozpocznij
 /help - Помощь / Pomoc
@@ -32,23 +35,26 @@ Szacunek to podstawa. Nie tolerujemy nienawiści, rasizmu, ksenofobii, homofobii
 /id - Твой ID / Twoje ID
 
 Больше функций скоро появится!
-Więcej funkcji pojawi się wkrótce! ❤️`),
-  )
+Więcej funkcji pojawi się wkrótce! ❤️`)
+  })
 
   // PING
-  bot.command("ping", (ctx) => ctx.reply("Pong! ❤️"))
+  bot.command("ping", async (ctx) => {
+    await ctx.reply("Pong! ❤️")
+  })
 
   // ID
   bot.command("id", async (ctx) => {
-  console.log("[bot] /id command received")
-  await ctx.reply(`Twoje Telegram ID: ${ctx.from.id}`)
-})
+    await ctx.reply(
+      `Twoje Telegram ID: ${ctx.from?.id ?? "unknown"}`
+    )
+  })
 
   // BUTTON
-  bot.callbackQuery("ping", (ctx) =>
-    ctx.answerCallbackQuery({ text: "Pong! ❤️" }),
-  )
+  bot.callbackQuery("ping", async (ctx) => {
+    await ctx.answerCallbackQuery({
+      text: "Pong! ❤️",
+    })
+  })
 
-  // TEXT
-  bot.on("message:text", (ctx) => ctx.reply(ctx.message.text))
 }
