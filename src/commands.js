@@ -43,7 +43,7 @@ Więcej funkcji pojawi się wkrótce! ❤️`),
   console.log("[bot] /id command received")
   await ctx.reply(`Twoje Telegram ID: ${ctx.from.id}`)
 })
-  )
+  
 
   // BUTTON
   bot.callbackQuery("ping", (ctx) =>
