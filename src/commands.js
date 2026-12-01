@@ -39,8 +39,10 @@ Więcej funkcji pojawi się wkrótce! ❤️`),
   bot.command("ping", (ctx) => ctx.reply("Pong! ❤️"))
 
   // ID
-  bot.command("id", (ctx) =>
-    ctx.reply(`Chat ID: ${ctx.chat.id}\nUser ID: ${ctx.from?.id ?? "unknown"}`),
+  bot.command("id", async (ctx) => {
+  console.log("[bot] /id command received")
+  await ctx.reply(`Twoje Telegram ID: ${ctx.from.id}`)
+})
   )
 
   // BUTTON
