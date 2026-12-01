@@ -4,7 +4,15 @@ import { mkdir, readFile, writeFile, rename } from "node:fs/promises"
 
 const DATA_DIR = "/data/storage"
 const DB_FILE = `${DATA_DIR}/profiles.json`
+const OWNER_ID = process.env.OWNER_ID
 
+function isOwner(ctx) {
+  return Boolean(
+    OWNER_ID &&
+    ctx.from &&
+    String(ctx.from.id) === String(OWNER_ID)
+  )
+}
 let db = {
   profiles: {},
   drafts: {},
