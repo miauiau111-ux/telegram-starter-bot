@@ -127,6 +127,73 @@ async function beginRegistration(ctx) {
 }
 
 export function registerCommands(bot) {
+    // PANEL ADMINISTRACYJNY
+  bot.command("admin", async (ctx) => {
+    if (!isOwner(ctx)) {
+      return ctx.reply("⛔ Nie masz dostępu do panelu administratora.")
+    }
+
+    await dataReady
+
+    const pending = Object.values(db.profiles).filter(
+      (profile) => profile.status === "pending_review"
+    ).length
+
+    const keyboard = new InlineKeyboard()
+      .text(`📋 Oczekujące profile: ${pending}`, "admin:pending")
+      .row()
+      .text("📊 Statystyki", "admin:stats")
+
+    await ctx.reply(
+      `⚙️ PANEL ADMINISTRACYJNY
+
+Witaj, właścicielu ЗНАКОМЧИК!
+
+Wybierz, co chcesz zrobić:`,
+      { reply_markup: keyboard }
+    )
+  })
+
+  bot.callbackQuery("admin:pending", async (ctx) => {
+    if (!isOwner(ctx)) {
+      return ctx.answerCallbackQuery({
+        text: "Brak dostępu!",
+        show_alert: true,
+      })
+    }
+
+    await dataReady
+    await ctx.answerCallbackQuery()
+
+    const pending = Object.values(db.profiles).filter(
+      (profile) => profile.status === "pending_review"
+    )
+
+    await ctx.reply(`📋 Profile oczekujące na moderację: ${pending.length}`)
+  })
+
+  bot.callbackQuery("admin:stats", async (ctx) => {
+    if (!isOwner(ctx)) {
+      return ctx.answerCallbackQuery({
+        text: "Brak dostępu!",
+        show_alert: true,
+      })
+    }
+
+    await dataReady
+    await ctx.answerCallbackQuery()
+
+    const profiles = Object.values(db.profiles)
+
+    await ctx.reply(
+      `📊 STATYSTYKI
+
+👥 Wszystkie profile: ${profiles.length}
+⏳ Oczekujące: ${profiles.filter(p => p.status === "pending_review").length}
+✅ Zatwierdzone: ${profiles.filter(p => p.status === "approved").length}
+❌ Odrzucone: ${profiles.filter(p => p.status === "rejected").length}`
+    )
+  })
   // START
   bot.command("start", async (ctx) => {
     await dataReady
