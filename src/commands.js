@@ -155,45 +155,109 @@ Wybierz, co chcesz zrobić:`,
   })
 
   bot.callbackQuery("admin:pending", async (ctx) => {
-    if (!isOwner(ctx)) {
-      return ctx.answerCallbackQuery({
-        text: "Brak dostępu!",
-        show_alert: true,
-      })
-    }
+  if (!isOwner(ctx)) {
+    return ctx.answerCallbackQuery({
+      text: "Brak dostępu!",
+      show_alert: true,
+    })
+  }
 
-    await dataReady
-    await ctx.answerCallbackQuery()
+  await dataReady
+  await ctx.answerCallbackQuery()
 
-    const pending = Object.values(db.profiles).filter(
-      (profile) => profile.status === "pending_review"
+  const pending = Object.values(db.profiles).filter(
+    (profile) => profile.status === "pending_review"
+  )
+
+  if (pending.length === 0) {
+    return ctx.reply("📭 Nie ma profili oczekujących na moderację.")
+  }
+
+  await ctx.reply(`📋 Oczekujące profile: ${pending.length}`)
+
+  for (const profile of pending) {
+    const caption = `👤 NOWY PROFIL
+
+Wiek: ${profile.age}
+Kraj: ${profile.country}
+Miasto: ${profile.city}
+
+Zainteresowania:
+${profile.interests.join(", ")}
+
+Opis:
+${profile.bio}
+
+ID: ${profile.userId}`
+
+    const keyboard = new InlineKeyboard()
+      .text("✅ Akceptuj", `admin:approve:${profile.userId}`)
+      .text("❌ Odrzuć", `admin:reject:${profile.userId}`)
+
+    await ctx.api.sendPhoto(
+      ctx.chat.id,
+      profile.photoFileId,
+      {
+        caption,
+        reply_markup: keyboard,
+      }
     )
+  }
+})
+// AKCEPTOWANIE I ODRZUCANIE PROFILI
+bot.callbackQuery(/^admin:(approve|reject):(\d+)$/, async (ctx) => {
+  if (!isOwner(ctx)) {
+    return ctx.answerCallbackQuery({
+      text: "Brak dostępu!",
+      show_alert: true,
+    })
+  }
 
-    await ctx.reply(`📋 Profile oczekujące na moderację: ${pending.length}`)
+  await dataReady
+
+  const action = ctx.match[1]
+  const userId = ctx.match[2]
+  const profile = db.profiles[userId]
+
+  if (!profile || profile.status !== "pending_review") {
+    return ctx.answerCallbackQuery({
+      text: "Ten profil nie oczekuje już na moderację.",
+      show_alert: true,
+    })
+  }
+
+  profile.status = action === "approve" ? "approved" : "rejected"
+  profile.reviewedAt = new Date().toISOString()
+
+  await saveDb()
+  await ctx.answerCallbackQuery({
+    text: action === "approve"
+      ? "Profil zaakceptowany!"
+      : "Profil odrzucony!",
   })
 
-  bot.callbackQuery("admin:stats", async (ctx) => {
-    if (!isOwner(ctx)) {
-      return ctx.answerCallbackQuery({
-        text: "Brak dostępu!",
-        show_alert: true,
-      })
-    }
-
-    await dataReady
-    await ctx.answerCallbackQuery()
-
-    const profiles = Object.values(db.profiles)
-
-    await ctx.reply(
-      `📊 STATYSTYKI
-
-👥 Wszystkie profile: ${profiles.length}
-⏳ Oczekujące: ${profiles.filter(p => p.status === "pending_review").length}
-✅ Zatwierdzone: ${profiles.filter(p => p.status === "approved").length}
-❌ Odrzucone: ${profiles.filter(p => p.status === "rejected").length}`
-    )
+  await ctx.editMessageReplyMarkup({
+    reply_markup: new InlineKeyboard(),
   })
+
+  try {
+    await ctx.api.sendMessage(
+      userId,
+      action === "approve"
+        ? "✅ Twój profil został zaakceptowany!"
+        : "❌ Twój profil nie został zaakceptowany. Możesz skontaktować się z administracją."
+    )
+  } catch (error) {
+    // Użytkownik może mieć zablokowanego bota.
+  }
+
+  await ctx.reply(
+    action === "approve"
+      ? `✅ Zaakceptowano profil użytkownika ${userId}.`
+      : `❌ Odrzucono profil użytkownika ${userId}.`
+  )
+})
+  
   // START
   bot.command("start", async (ctx) => {
     await dataReady
